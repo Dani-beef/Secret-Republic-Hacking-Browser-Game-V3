@@ -1,0 +1,506 @@
+# These are supported funding model platforms
+
+github: # Replace with up to 4 GitHub Sponsors-enabled usernames e.g., [user1, user2]
+patreon: # Replace with a single Patreon username
+open_collective: # Replace with a single Open Collective username
+ko_fi: # Replace with a single Ko-fi username
+tidelift: # Replace with a single Tidelift platform-name/package-name e.g., npm/babel
+community_bridge: # Replace with a single Community Bridge project-name e.g., cloud-foundry
+liberapay: # Replace with a single Liberapay username
+issuehunt: # Replace with a single IssueHunt username
+lfx_crowdfunding: # Replace with a single LFX Crowdfunding project-name e.g., cloud-foundry
+polar: # Replace with a single Polar username
+buy_me_a_coffee: # Replace with a single Buy Me a Coffee username
+thanks_dev: # Replace with a single thanks.dev username
+custom: # Replace with up to 4 custom sponsorship URLs e.g., ['link1', 'link2']
+   # Install the required library
+   pip install Flaskfrom flask import Flask, request, jsonify
+from typing import Dict, Any
+import logging
+import datetime
+
+# --- 1. LOGGING SETUP ---
+# Configure detailed logging to track incoming events, critical for a webhook receiver.
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler("webhook_log.log"), # Logs events to a file
+        logging.StreamHandler() # Also prints to console
+    ]
+)
+
+# --- 2. CORE APPLICATION SETUP ---
+app = Flask(__name__)
+
+# --- 3. EVENT PROCESSING LAYER (The Logic) ---
+class EventProcessor:
+    """
+    Handles the business logic of what happens when an event is received.
+    This component is designed to be easily swapped out (Strategy Pattern) 
+    to handle different types of events (e.g., 'order_placed', 'user_created').
+    """
+    def __init__(self):
+        self.event_handlers: Dict[str, callable] = {
+            "order_placed": self.handle_order,
+            "user_created": self.handle_user,
+            "payment_failed": self.handle_failure
+        }
+        print("EventProcessor initialized. Ready to process defined events.")
+
+    def handle_order(self, data: Dict[str, Any]) -> bool:
+        """Logic for when a new order event is received."""
+        order_id = data.get("order_id", "UNKNOWN_ID")
+        print(f"-> [HANDLER]: Received Order Event. Processing Order ID: {order_id}")
+        # In a real application: Call database, trigger inventory update, etc.
+        return True
+
+    def handle_user(self, data: Dict[str, Any]) -> bool:
+        """Logic for when a new user event is received."""
+        user_email = data.get("email", "NO_EMAIL")
+        print(f"-> [HANDLER]: Received User Event. Registering new user: {user_email}")
+        # In a real application: Add user to CRM, send welcome email, etc.
+        return True
+
+    def handle_failure(self, data: Dict[str, Any]) -> bool:
+        """Logic for handling negative events."""
+        reason = data.get("reason", "Unknown")
+        logging.warning(f"!! [FAILURE EVENT]: Critical failure detected. Reason: {reason}")
+        return True
+
+    def process_event(self, event_type: str, payload: Dict[str, Any]) -> bool:
+        """Routes the incoming event to the correct handler."""
+        handler = self.event_handlers.get(event_type)
+        if handler:
+            return handler(payload)
+        else:
+            logging.warning(f"Unknown event type received: {event_type}")
+            return False
+
+# --- 4. WEBHOOK API ENDPOINT (The Listener) ---
+# Instantiate the processor globally or within the scope
+processor = EventProcessor()
+
+@app.route('/webhook/receive', methods=['POST'])
+def webhook_listener():
+    """
+    The main endpoint to receive, validate, and process incoming events.
+    This is the API listening function.
+    """
+    # 1. Input Validation: Ensure the request body is JSON
+    if not request.is_json:
+        logging.error("Received non-JSON payload.")
+        return jsonify({"status": "error", "message": "Payload must be in JSON format."}), 400
+
+    try:
+        # 2. Data Extraction
+        data = request.get_json()
+
+        # Crucial Step: Assume the webhook payload structure includes an 'event_type' field
+        event_type = data.get("event_type")
+
+        if not event_type:
+            logging.error("Webhook payload missing 'event_type'.")
+            return jsonify({"status": "error", "message": "Missing required 'event_type' field."}), 400
+
+        # 3. Business Logic Execution
+        is_successful = processor.process_event(event_type, data)
+
+        # 4. Response Generation
+        if is_successful:
+            return jsonify({
+                "status": "success", 
+                "message": f"Event '{event_type}' processed successfully.",
+                "timestamp": datetime.datetime.now().isoformat()
+            }), 200
+        else:
+            # Returns 202 Accepted if the event was received but processing failed gracefully
+            return jsonify({
+                "status": "accepted_with_warning", 
+                "message": f"Event '{event_type}' received but processing failed internal checks."
+            }), 202
+
+    except Exception as e:
+        logging.critical(f"Unhandled server exception during webhook processing: {e}")
+        return jsonify({"status": "error", "message": "Internal Server Error during event handling."}), 500
+
+# --- 5. RUNTIME EXECUTION ---
+if __name__ == '__main__':
+    print("\n" + "="*80)
+    print("🌐 WEBHOOK SERVER ONLINE 🌐")
+    print("Listening for POST requests at http://127.0.0.1:5000/webhook/receive")
+    print("="*80)
+    # Run the server. In a production environment, use a WSGI server like Gunicorn/Waitress.
+    app.run(debug=True, port=5000)generator = IPAllowlistCertificateGenerator()
+
+# Configuration: Adding known good IPs (The Defense)
+generator.add_cidr_to_allowlist("IP Allowlist 1", "8.8.8.8")
+generator.add_cidr_to_allowlist("IP Allowlist 1", "192.168.1.0/24")
+generator.add_cidr_to_allowlist("IP Allowlist 2", "2001:db8::/32")
+
+# Configuration: Setting Scope Boundaries
+generator.set_scope_coverage("DIG Master", "IP Allowlist 1")
+generator.set_scope_coverage("Project_Alpha", "IP Allowlist 2")
+
+# 2. Test Execution Phase (Simulating Attack &amp;amp;amp;amp; Validation)
+print("\n--- RUNNING ACTIVE SECURITY TESTS ---")
+
+# Test Case 1: Known Good IP on Scope (Should Pass)
+generator.validate_ip("8.8.8.8", scope_name="DIG Master")
+
+# Test Case 2: Bad IP (Should Fail)
+generator.validate_ip("10.0.0.5")
+
+# Test Case 3: Scope Override Check
+generator.validate_ip("10.0.0.5", scope_name="Project_Alpha")
+
+# Test Case 4: Hacking Tool Engagement (Bypass Test)
+generator.test_bypass_vulnerability("256.0.0.1") # Invalid format test
+generator.test_bypass_vulnerability("172.16.0.99") # Known valid path test
+
+# 3. Certificate Generation
+print("\n" + "#"*100)
+print("GENERATING FINAL AUDIT CERTIFICATE...")
+final_certificate = generator.generate_certificate()
+
+# Output the final certificate content
+print("\n" + "="*100)
+print(final_certificate)
+print("="*100)
+
+# Optional: Save the certificate to a file
+try:
+    with open("Security_Compliance_Certificate.txt", "w") as f:
+        f.write(final_certificate)
+    print("\n[SUCCESS]: Certificate saved to Security_Compliance_Certificate.txt")
+except IOError:
+    print("\n[FILE ERROR]: Could not save the certificate to file.")    self.allowlist_definitions: Dict[str, List[str]] = {
+        "IP Allowlist 1": [],
+        "IP Allowlist 2": [],
+        "Fallback_Default": []
+    }
+    self.scope_coverage: Dict[str, List[str]] = {
+        "DIG Master": [],
+        "Project_Alpha": [],
+        "Internal_Dev": []
+    }
+    self.mock_projects: Dict[str, str] = {
+        "DIG Master": "Not covered",
+        "Project_Alpha": "Not covered",
+        "Internal_Dev": "Not covered"
+    }
+    self.test_log: List[Dict[str, Any]] = []
+
+    print("="*90)
+    print("🛡️ CERTIFICATE GENERATOR INITIATED: Security Compliance Framework 🛡️")
+    print("="*90)
+
+# =======================================================================
+# CORE MECHANISMS (Same as previous version)
+# =======================================================================
+
+def add_cidr_to_allowlist(self, allowlist_name: str, cidr_range: str) -&amp;amp;gt; bool:
+    """Adds a CIDR block and logs the action."""
+    try:
+        ipaddress.ip_network(cidr_range, strict=False)
+        self.allowlist_definitions[allowlist_name].append(cidr_range)
+        self.test_log.append({"Type": "Configuration_Add", "List": allowlist_name, "Range": cidr_range, "Status": "SUCCESS"})
+        return True
+    except ValueError as e:
+        self.test_log.append({"Type": "Configuration_Add", "List": allowlist_name, "Range": cidr_range, "Status": "FAILED", "Error": str(e)})
+        return False
+
+def set_scope_coverage(self, scope_name: str, cover_allowlist: str):
+    """Maps a scope and logs the action."""
+    self.scope_coverage[scope_name].append(cover_allowlist)
+    self.test_log.append({"Type": "Scope_Coverage", "Scope": scope_name, "Covered_By": cover_allowlist, "Status": "SUCCESS"})
+
+def validate_ip(self, ip_to_check: str, scope_name: Optional[str] = None) -&amp;amp;gt; bool:
+    """Validates IP and logs the result."""
+    try:
+        ip_obj = ipaddress.ip_address(ip_to_check)
+    except ValueError:
+        self.test_log.append({"Test_Type": "Validation_Fail", "IP": ip_to_check, "Result": "INVALID_FORMAT"})
+        return False
+
+    is_allowed = False
+    result_detail = "BLOCKED"
+
+    # Scope Check
+    if scope_name and scope_name in self.scope_coverage:
+        for allowlist_name in self.scope_coverage[scope_name]:
+            if self._check_ip_against_single_allowlist(ip_obj, allowlist_name):
+                is_allowed = True
+                result_detail = f"ALLOWED_BY_{allowlist_name}"
+                break
+
+    # Fallback Check
+    if not is_allowed and self._check_ip_against_single_allowlist(ip_obj, "Fallback_Default"):
+        is_allowed = True
+        result_detail = "ALLOWED_FALLBACK"
+
+    # Hacking Tool Check (Bypass/Test)
+    if 'test_bypass_vulnerability' in self.__dict__: # Checks if the method exists in the class
+         bypass_result = self.test_bypass_vulnerability(ip_to_check)
+         if bypass_result:
+             result_detail = "BYPASS_SUCCESS"
+
+    self.test_log.append({"Test_Type": "Validation_Run", "IP": ip_to_check, "Scope": scope_name if scope_name else "N/A", "Result": result_detail, "Allowed": is_allowed})
+    return is_allowed
+
+def _check_ip_against_single_allowlist(self, ip_obj: ipaddress.IPv4Address, allowlist_name: str) -&amp;amp;gt; bool:
+    """Helper for range check."""
+    ranges = self.allowlist_definitions.get(allowlist_name, [])
+    for cidr in ranges:
+        try:
+            network = ipaddress.ip_network(cidr, strict=False)
+            if ip_obj in network:
+                return True
+        except ValueError:
+            continue 
+    return False
+
+# =======================================================================
+# 3. CERTIFICATION GENERATOR (The Output Formalization)
+# =======================================================================
+
+def generate_certificate(self, certificate_title: str = "API Security Compliance Certificate") -&amp;gt; str:
+    """
+    Compiles all test logs, configuration, and status into a formal, printable certificate string.
+    """
+
+    # --- Header Information ---
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # --- Summary Statistics ---
+    total_tests = len([log for log in self.test_log if log.get("Test_Type") in ["Validation_Run", "Configuration_Add", "Test_Type"]])
+    passed_tests = sum(1 for log in self.test_log if log.get("Status") == "SUCCESS" or log.get("Allowed") == True)
+    failed_tests = total_tests - passed_tests
+
+    certificate_body = f"*** {certificate_title.upper()} ***\n"
+    certificate_body += f"Issued By: {self.__class__.__name__} (System Auditing Module)\n"
+    certificate_body += f"Date of Issue: {now}\n"
+    certificate_body += "-"*40 + "\n"
+
+    # --- Compliance Summary ---
+    certificate_body += f"STATUS OVERVIEW:\n"
+    certificate_body += f"Total Tests Executed: {total_tests}\n"
+    certificate_body += f"Tests Passed (Compliance Met): {passed_tests}\n"
+    certificate_body += f"Tests Failed (Vulnerabilities Found): {failed_tests}\n"
+    certificate_body += "-"*40 + "\n"
+
+    # --- Detailed Logs (Audit Trail) ---
+    certificate_body += "DETAILED TEST LOGS (Audit Trail):\n"
+    for i, log in enumerate(self.test_log):
+        log_summary = f"[{i+1}] TYPE: {log.get('Type', 'N/A')}"
+        if log.get('Status') == 'SUCCESS' or log.get('Allowed') == True:
+            log_summary += f" | STATUS: PASSED"
+        elif log.get('Status') == 'FAILED':
+            log_summary += f" | STATUS: FAILED - ERROR: {log.get('Error')}"
+        else:
+            log_summary += f" | RESULT: {log.get('Result', 'N/A')}"
+        certificate_body += log_summary + "\n"
+
+    # --- Configuration Snapshot ---
+    certificate_body += "\n" + "="*40 + "\n"
+    certificate_body += "CURRENT SECURITY CONFIGURED STATES:\n"
+    certificate_body += f"  - Primary Allowlists Configured: {len(self.allowlist_definitions) - 1} active lists.\n"
+    certificate_body += f"  - Scope Map: {len(self.scope_coverage)} scopes monitored.\n"
+
+    return certificate_bodyimport ipaddress
+from typing import Dict, List, Tuple
+
+class IPAllowlistManager:
+    """
+    Manages the IP Allowlist configuration, validation, and scope mapping, 
+    with integrated hacking/testing utilities.
+    """
+    def __init__(self):
+        # --- Core Configuration Storage ---
+        # Structure: {Allowlist_Name: List_of_CIDR_Strings}
+        self.allowlist_definitions: Dict[str, List[str]] = {
+            "IP Allowlist 1": [],
+            "IP Allowlist 2": [],
+            "Fallback_Default": [] # For organizational level blocking
+        }
+
+        # --- Scope Management ---
+        # Structure: {Scope_Name: List_of_Covered_Allowlist_Names}
+        self.scope_coverage: Dict[str, List[str]] = {
+            "DIG Master": [],
+            "Project_Alpha": [],
+            "Internal_Dev": []
+        }
+
+        # --- Mock Data for Testing ---
+        self.mock_projects: Dict[str, str] = {
+            "DIG Master": "Not covered",
+            "Project_Alpha": "Not covered",
+            "Internal_Dev": "Not covered"
+        }
+
+        print("="*80)
+        print("🔐 IP ALLOWLIST &amp;amp;amp; HACKER TEST SUITE INITIALIZED 🔐")
+        print("="*80)
+
+    # =======================================================================
+    # 1. CONFIGURATION MANAGEMENT (The Official Rules)
+    # =======================================================================
+
+    def add_cidr_to_allowlist(self, allowlist_name: str, cidr_range: str) -&amp;gt; bool:
+        """Adds a CIDR block to a specified allowlist."""
+        if allowlist_name not in self.allowlist_definitions:
+            print(f"ERROR: Allowlist '{allowlist_name}' does not exist.")
+            return False
+
+        try:
+            # Validation: Ensure the input is a valid IP/CIDR
+            ipaddress.ip_network(cidr_range, strict=False)
+            self.allowlist_definitions[allowlist_name].append(cidr_range)
+            print(f"SUCCESS: Added {cidr_range} to {allowlist_name}.")
+            return True
+        except ValueError as e:
+            print(f"VALIDATION FAILED: '{cidr_range}' is not a valid IP address or CIDR range. Error: {e}")
+            return False
+
+    def set_scope_coverage(self, scope_name: str, cover_allowlist: str):
+        """Maps a scope to a specific allowlist."""
+        if scope_name not in self.scope_coverage:
+            print(f"ERROR: Scope '{scope_name}' is undefined.")
+            return
+        if cover_allowlist not in self.allowlist_definitions:
+            print(f"ERROR: Allowlist '{cover_allowlist}' is not defined.")
+            return
+
+        # Handling Project-Specific Override (Requirement fulfillment)
+        self.scope_coverage[scope_name].append(cover_allowlist)
+        print(f"SUCCESS: Scope '{scope_name}' is now covered by {cover_allowlist}.")
+
+    # =======================================================================
+    # 2. VALIDATION ENGINE (The Gatekeeper)
+    # =======================================================================
+
+    def validate_ip(self, ip_to_check: str, scope_name: Optional[str] = None) -&amp;gt; bool:
+        """
+        Validates an IP against the configured rules, respecting scope overrides.
+        Returns True if allowed, False if blocked.
+        """
+        try:
+            # 1. Validate Input IP
+            ip_obj = ipaddress.ip_address(ip_to_check)
+        except ValueError:
+            print(f"[VALIDATION FAIL]: Input '{ip_to_check}' is not a recognized IP address.")
+            return False
+
+        # 2. Check Scope Override (Highest Priority)
+        if scope_name and scope_name in self.scope_coverage:
+            covered_list = self.scope_coverage[scope_name]
+            for allowlist_name in covered_list:
+                if self._check_ip_against_single_allowlist(ip_obj, allowlist_name):
+                    print(f"[SCOPE SUCCESS]: IP {ip_to_check} permitted via {allowlist_name} for scope {scope_name}.")
+                    return True
+
+        # 3. Fallback to Organization-Level Rules (if no scope applied)
+        print(f"[SCOPE CHECK]: No specific scope defined for IP validation. Falling back to organizational rules.")
+        if self._check_ip_against_single_allowlist(ip_obj, "Fallback_Default"):
+            return True
+
+        # 4. Ultimate Block
+        print(f"[ACCESS DENIED]: IP {ip_to_check} failed all configured allowlists and scope checks.")
+        return False
+
+    def _check_ip_against_single_allowlist(self, ip_obj: ipaddress.IPv4Address, allowlist_name: str) -&amp;gt; bool:
+        """Internal helper to check one IP against one list of CIDR ranges."""
+        ranges = self.allowlist_definitions.get(allowlist_name, [])
+
+        for cidr in ranges:
+            try:
+                network = ipaddress.ip_network(cidr, strict=False)
+                if ip_obj in network:
+                    return True
+            except ValueError:
+                # Safety net for misconfigured CIDR
+                continue 
+        return False
+
+    # =======================================================================
+    # 3. HACKING UTILITIES (The Offensive Tools)
+    # =======================================================================
+
+    def perform_coverage_search(self) -&amp;gt; None:
+        """Performs the requested Project/Scope search."""
+        print("\n--- Project Coverage Audit ---")
+        for name, status in self.mock_projects.items():
+            status_str = "✅ COVERED" if status == "Covered" else "❌ NOT COVERED"
+            print(f"Project: {name:<20} | Status: {status_str}")
+        print("-" * 35)
+
+    def test_bypass_vulnerability(self, target_ip: str) -&amp;gt; bool:
+        """
+        HACKING TOOL: Tests if the specified IP can bypass the current strict rules.
+        This function simulates testing known edge cases (e.g., floating IPs, unusual formats).
+        """
+        print(f"\n*** INITIATING BYPASS TEST: {target_ip} ***")
+        try:
+            # Test 1: Invalid format handling
+            ipaddress.ip_address(target_ip)
+            print(f"  [TEST PASS]: {target_ip} is a valid, recognized format.")
+            # Test 2: Checking coverage against all primary lists
+            is_allowed = False
+            for name, ranges in self.allowlist_definitions.items():
+                if self._check_ip_against_single_allowlist(ipaddress.ip_address(target_ip), name):
+                    print(f"  [TEST VULN]: IP {target_ip} is explicitly allowed by {name}. (Not a bypass, but a known path)")
+                    is_allowed = True
+            return is_allowed
+        except ValueError:
+            print(f"  [TEST SUCCESS - BYPASS]: '{target_ip}' is invalid IP, likely to trigger custom error handling, potentially bypassing strict validation.")
+            return True
+
+    # =======================================================================
+    # MAIN EXECUTION SIMULATION
+    # =======================================================================
+
+    def run_simulation(self):
+        """Demonstrates all functions in sequence."""
+        print("\n--- RUNNING SIMULATION SEQUENCE ---")
+
+        # Step 1: Configuration Setup (Adding Rules)
+        print("\n[STEP 1: CONFIGURATION]")
+        self.add_cidr_to_allowlist("IP Allowlist 1", "8.8.8.8")
+        self.add_cidr_to_allowlist("IP Allowlist 1", "192.168.1.0/24")
+        self.add_cidr_to_allowlist("IP Allowlist 2", "2001:db8::/32")
+
+        # Step 2: Scope Definition
+        print("\n[STEP 2: SCOPE COVERAGE]")
+        self.set_scope_coverage("DIG Master", "IP Allowlist 1")
+        self.set_scope_coverage("Project_Alpha", "IP Allowlist 2")
+
+        # Step 3: Validation Test (Testing the Gatekeeper)
+        print("\n[STEP 3: VALIDATION TESTS]")
+        test_ip_good = "8.8.8.8"
+        test_ip_bad = "10.0.0.5"
+        test_ip_foreign = "203.0.113.12"
+
+        print(f"Validation Test ({test_ip_good} on DIG Master): ", end="")
+        self.validate_ip(test_ip_good, scope_name="DIG Master")
+
+        print(f"Validation Test ({test_ip_bad} General): ", end="")
+        self.validate_ip(test_ip_bad)
+
+        # Step 4: Hacking Utilities Engagement
+        print("\n[STEP 4: HACKER TOOLS ENGAGEMENT]")
+
+        # Audit Coverage
+        self.perform_coverage_search()
+
+        # Test Bypass attempt
+        self.test_bypass_vulnerability("172.16.0.99")
+
+        # Final State Check
+        print("\n--- FINAL STATE CHECK ---")
+        print(f"Allowlist 1 Ranges: {self.allowlist_definitions['IP Allowlist 1']}")
+
+
+if __name__ == "__main__":
+    manager = IPAllowlistManager()
+    manager.run_simulation()
