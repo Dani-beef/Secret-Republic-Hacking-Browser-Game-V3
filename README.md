@@ -192,7 +192,7 @@ Sadly it was built from scratch, combining vanilla PHP, the Smarty template engi
 
 Lint:
 ```
-./includes/vendor/bin/phplint --exclude=vendor  --no-cache -v
+composer lint
 ```
 
 ## ~MVC Architecture
@@ -234,7 +234,7 @@ As soon as it is created, the page will be available at `/pages/NAME` e.g. `http
 # Tests
 
 ```
-./includes/vendor/phpunit/phpunit/phpunit tests
+composer test
 ```
 
 # Sponsors and contributors

@@ -22,6 +22,10 @@
     "config": {
         "vendor-dir": "includes/vendor"
     },
+    "scripts": {
+        "lint": "./includes/vendor/bin/phplint --exclude=vendor --no-cache -v",
+        "test": "./includes/vendor/bin/phpunit tests"
+    },
     "require-dev": {
         "overtrue/phplint": "^5.3",
         "phpunit/phpunit": "^9.5"
