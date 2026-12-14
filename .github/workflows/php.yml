@@ -20,7 +20,7 @@ jobs:
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.2'
+        php-version: '8.4'
         coverage: none
 
     - name: Validate composer.json and composer.lock
@@ -31,9 +31,9 @@ jobs:
       uses: actions/cache@v3
       with:
         path: includes/vendor
-        key: ${{ runner.os }}-php-8.2-${{ hashFiles('composer.lock') }}
+        key: ${{ runner.os }}-php-8.4-${{ hashFiles('composer.lock') }}
         restore-keys: |
-          ${{ runner.os }}-php-8.2-
+          ${{ runner.os }}-php-8.4-
 
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress --no-interaction --no-blocking
