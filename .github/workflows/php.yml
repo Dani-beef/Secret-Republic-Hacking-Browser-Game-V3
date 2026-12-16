@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
@@ -28,7 +28,7 @@ jobs:
 
     - name: Cache Composer packages
       id: composer-cache
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
         path: includes/vendor
         key: ${{ runner.os }}-php-8.4-${{ hashFiles('composer.lock') }}
