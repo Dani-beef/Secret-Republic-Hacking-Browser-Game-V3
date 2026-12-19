@@ -1,7 +1,7 @@
 <?php
 /* Nenu Adrian Mircea 2012+ */
 	return [
-		'url' => $_SERVER['REQUEST_SCHEME'] .  '://' . $_SERVER['HTTP_HOST'] . str_replace('index.php', '', $_SERVER['SCRIPT_NAME']),
+		'url' => ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . str_replace('index.php', '', $_SERVER['SCRIPT_NAME']),
 		'contact_email' => 'undefined@undefined.com',
 		
 		'tutorialSteps' => 20,

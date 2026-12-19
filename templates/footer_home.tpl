@@ -58,7 +58,7 @@
                 <div class="well black ">
 				
 
-							<small>&copy; {"Y"|date} the secret republic</small>
+							<small>&copy; {"Y"|date_format} the secret republic</small>
 
                 </div>
               </div>
@@ -121,7 +121,7 @@
        	{if $user.cardinal}
 		<h3>debug queries</h3>
 		<p style="white-space:break-spaces;">
-			{$queries|var_export}
+			{$queries}
 			</p>
 		{/if}
 
