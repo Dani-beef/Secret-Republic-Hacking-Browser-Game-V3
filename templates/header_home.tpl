@@ -86,7 +86,7 @@
 
       <li><a href="{$config.url}grid">the GRID</a></a></li>
 	  <li><a href="{$config.url}zones">ZONES</a></li>
-      <li><a href="{$config.url}rankings/page/{($user.rank/20)|ceil}#place_{$user.rank}">
+      <li><a href="{$config.url}rankings/page/{math equation="ceil(x/20)" x=$user.rank}#place_{$user.rank}">
         RANKINGS{if $user.rank > 0} ({$user.rank|number_format}){/if}
       </a></a></li>
       <li><a href="{$config.url}conversations">{if $user.newMsg}<strong>{$user.newMsg|number_format} new </strong> {/if} MESSAGES</a></li>
@@ -218,7 +218,7 @@
               <li class="mid-item"><a href="{$config.url}profile" title="Headquarters" data-placement="left"  {if $user.profileNotification}style="color:rgba(83, 195, 236, 1)"{/if}>{if $user.profileNotification}<strong class="jsFlash">({($user.friend_requests + $user.rewardsToReceive)|number_format})</strong>{else}<span class="glyphicon glyphicon-user"></span>{/if}</a></li>
 			  <li><a href="{$config.url}conversations" title="Conversations" data-placement="left"  {if $user.newMsg}style="color:rgba(83, 195, 236, 1)"{/if}>{if $user.newMsg}<strong class="jsFlash">{$user.newMsg|number_format} new</strong>{else}<span class="glyphicon glyphicon-envelope"></span>{/if}</a></li>
               <li>
-                <a href="{$config.url}rankings/page/{($user.rank/20)|ceil}#place_{$user.rank}" title="Rankings" data-placement="left" >
+                <a href="{$config.url}rankings/page/{math equation="ceil(x/20)" x=$user.rank}#place_{$user.rank}" title="Rankings" data-placement="left" >
                   <span class="glyphicon glyphicon-king"></span> {if $user.rank > 0} ({$user.rank|number_format}){/if}
                 </a></li>
 

@@ -18,7 +18,7 @@ $path = explode('/', $path);
 unset( $path[count($path) - 1]);
 
 
-$smarty = new Smarty;
+$smarty = new Smarty\Smarty;
 $smarty->setTemplateDir(implode('/', $path) . '/' . 'templates');
 $smarty->setCompileDir(implode('/', $path) . '/' . 'includes/templates_c');
 $smarty->setCacheDir(implode('/', $path) . '/' . 'includes/cache');
@@ -29,9 +29,10 @@ $containsPage = array_search('page', $pageURL);
 if ($containsPage) {
 	unset($pageURL[$containsPage], $pageURL[$containsPage + 1]);
 }
-define("URL_C", stripslashes($_SERVER['REQUEST_SCHEME'] . '://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI']) . '/');
+$requestScheme = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http';
+define("URL_C", stripslashes($requestScheme . '://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI']) . '/');
 
-$pageURL =  stripslashes($_SERVER['REQUEST_SCHEME'] . '://' . $_SERVER['HTTP_HOST']) . '/' . implode ("/", $pageURL);
+$pageURL =  stripslashes($requestScheme . '://' . $_SERVER['HTTP_HOST']) . '/' . implode ("/", $pageURL);
 
 if (isset($_SERVER['PATH_INFO'])) {
   $GETQuery = urldecode($_SERVER['PATH_INFO']);
